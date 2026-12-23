@@ -1646,13 +1646,13 @@ M.head = el("g", {}, meG);
 M.hairBack = el("circle", { class: "fd ol", "stroke-width": .75, r: 4.5 }, M.head);
 M.ears = [-1, 1].map(() => el("circle", { class: "fw ol", "stroke-width": .6, r: .95 }, M.head));
 el("circle", { class: "fw ol", "stroke-width": .75, r: 4.05 }, M.head);
-M.temples = el("path", { class: "sink", fill: "none", "stroke-width": .5 }, M.head);
+M.temples = el("path", { stroke: "#17161F", fill: "none", "stroke-width": .36 }, M.head);
 M.face = el("g", {}, M.head);
-M.eyes = [-1, 1].map(s => el("ellipse", { class: "ink", cx: 1.45 * s, cy: .1, rx: .48, ry: .62 }, M.face));
-el("path", { class: "sink", fill: "none", "stroke-width": .42, d: "M-2.2 -1.35Q-1.5 -1.85 -.9 -1.45M2.2 -1.35Q1.5 -1.85 .9 -1.45" }, M.face);
-[-1, 1].forEach(s => el("circle", { class: "fp", cx: 2.35 * s, cy: 1.35, r: .62 }, M.face));
-// Glasses: two round lenses and a bridge; the side arms (M.temples) run back to the ears as the head turns.
-el("path", { class: "sink", fill: "none", "stroke-width": .5, d: [-1.6, 1.6].map(x => `M${x - 1.3} .1a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0`).join("") + "M-.36 -.1Q0 -.45 .36 -.1" }, M.face);
+M.eyes = [-1, 1].map(s => el("ellipse", { class: "ink", cx: 1.65 * s, cy: .1, rx: .48, ry: .62 }, M.face));
+el("path", { class: "sink", fill: "none", "stroke-width": .42, d: "M2.5 -1.8Q1.75 -2.3 1.1 -1.9" }, M.face);
+[-1, 1].forEach(s => el("circle", { class: "fp", cx: 2.5 * s, cy: 2, r: .6 }, M.face));
+// Glasses: big rounded-rectangle frames in thin black plastic; the side arms (M.temples) run back to the ears as the head turns.
+el("path", { stroke: "#17161F", fill: "none", "stroke-width": .38, "stroke-linejoin": "round", d: [-1, 1].map(s => `M${.42 * s} -.75Q${.42 * s} -1.3 ${.97 * s} -1.3H${2.9 * s}Q${3.5 * s} -1.3 ${3.45 * s} -.7L${3.3 * s} .75Q${3.22 * s} 1.32 ${2.65 * s} 1.32H${1.2 * s}Q${.62 * s} 1.32 ${.55 * s} .75Z`).join("") + "M-.42 -.5Q0 -.8 .42 -.5" }, M.face);
 M.mouth = el("path", { class: "ink sink", "stroke-width": .42 }, M.face);
 M.fringe = el("path", { class: "fd ol", "stroke-width": .5 }, M.head);
 
@@ -1702,7 +1702,7 @@ function drawMe(t, dt) {
     M.ears.forEach((e, i) => { const s = i ? 1 : -1; e.setAttribute("cx", r2(s * 4 * front - D * .9 * (1 - front))); e.setAttribute("cy", .4); e.setAttribute("opacity", front > .3 ? 1 : 0); });
     M.face.setAttribute("transform", `translate(${r2(D * 1.7)} 0) scale(${r2(1 - .3 * Math.abs(D))} 1)`);
     const blink = (t % 3.7) < .12 ? .12 : 1;
-    M.temples.setAttribute("d", [-1, 1].map(s => `M${r2(D * 1.7 + 2.8 * s * (1 - .3 * Math.abs(D)))} -.1L${r2(Math.max(-4, Math.min(4, 4 * s - D * 1.2)))} -.3`).join(""));
+    M.temples.setAttribute("d", [-1, 1].map(s => `M${r2(D * 1.7 + 3.45 * s * (1 - .3 * Math.abs(D)))} -.6L${r2(Math.max(-4, Math.min(4, 4 * s - D * 1.2)))} -.3`).join(""));
     M.eyes.forEach(e => e.setAttribute("ry", r2(.62 * blink * (1 + .3 * me.mouth))));
     const m = me.mouth;
     M.mouth.setAttribute("d", `M${r2(mix(-1.2, -.7, m))} ${r2(mix(1.5, 1.9, m))}Q0 ${r2(mix(1.6, .9, m))} ${r2(mix(1.2, .7, m))} ${r2(mix(1.5, 1.9, m))}Q${r2(mix(.6, 1, m))} ${r2(mix(3, 3.4, m))} 0 ${r2(mix(3, 3.4, m))}Q${r2(mix(-.6, -1, m))} ${r2(mix(3, 3.4, m))} ${r2(mix(-1.2, -.7, m))} ${r2(mix(1.5, 1.9, m))}Z`);
@@ -2999,7 +2999,7 @@ function jumpIn(tl, from) {
       .to(me, { sq: 1, flail: .6, duration: .12 }, T(.32))
       .to(me, { x: R.x + SWIM.x, duration: .95, ease: "none" }, T(.32))
       .to(me, { y: GROUND - 92, duration: .45, ease: "power2.out" }, T(.32))
-      .add(() => { svg.insertBefore(R.front, handFront); }, T(.77))      // from here the water is in front of me
+      .add(() => { svg.insertBefore(R.front, handFront); svg.insertBefore(folk, handFront); }, T(.77))      // from here the water is in front of me
       .to(me, { y: GROUND + SWIM.y, duration: .5, ease: "power2.in" }, T(.77))
       .add(() => { R.wet = now; me.swim = 1; }, T(1.27))
       .to(me, { big: 1.6, duration: .6 }, T(.7))      // closer to us, so you can see me wave
@@ -3017,7 +3017,7 @@ function backToPark() {
           .to(me, { big: 1, duration: .8 }, .2)
           .to(me, { x: from + 46, duration: .8, ease: "none" }, .2)
           .to(me, { y: GROUND - 62, duration: .4, ease: "power2.out" }, .2)
-          .add(() => { me.swim = 0; svg.insertBefore(R.front, folk); }, .6)       // over the wall: from here I am in front of the pool
+          .add(() => { me.swim = 0; svg.insertBefore(folk, dustLayer); svg.insertBefore(R.front, folk); }, .6)       // over the wall: from here I am in front of the pool
           .to(me, { y: ROAD_Y, duration: .4, ease: "power2.in" }, .6)
           .add(() => dust(me.x, ROAD_Y, 16), 1)
           .to(me, { flail: 0, duration: .15 }, 1)
