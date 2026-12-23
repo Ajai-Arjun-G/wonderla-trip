@@ -1792,7 +1792,9 @@ function drawHand(t) {
    0 in the park, so the park meets the walk without a seam. */
 const RIDE_GAP = 720, GROUND = 535, LEVEL = 531.7, K0 = 1 / 850, planet = { K: 0, park: 0 };
 const rides = ["towers", "sights", "techno", "tanjora", "freestyler", "kite", "maverick", "wondersplash", "droploop", "vertical", "korneto", "tornado", "fusion", "pool"].map((key, i) => ({ key, i, x: 1610 + i * RIDE_GAP, y: GROUND, start: null, g: el("g", { style: "display:none" }, newRide) }));
-const HOME = rides[rides.length - 1].x + 1000;      // after the last ride the park comes round again
+const ride = key => rides.find(R => R.key === key);
+// The full tour ends in the pool, the short one ("Skip to my top four") with my favorite. After the last ride the park comes round again, at home.
+const tour = { last: 0, home: 0, plan(short) { this.last = short ? ride("maverick").i : rides.length - 1; this.home = rides[this.last].x + 1000; } }; tour.plan(false);
 const pole = () => cam.cx + cam.off;
 function put(s, y) {
     const { K } = planet; if (K < 1e-6) return [s, y];
@@ -1828,13 +1830,12 @@ function turnPlanet(t, w) {
     const up = s => 432 - 62 * Math.sin(s / 131) - 34 * Math.sin(s / 59 + 2), line = along(a, b, 9, up); farTrack.forEach(e => set2(e, line));
     let d = ""; for (let s = Math.ceil(a / 90) * 90; s < b; s += 90) { const m = put(s, up(s)), n = put(s, LEVEL); d += `M${r2(m[0])} ${r2(m[1])}L${r2(n[0])} ${r2(n[1])}`; } set2(farPosts, d);
     dashes.forEach((e, i) => { const y = [581, 640, 712, 800][i]; let d = ""; for (let s = Math.floor((a - 300) / 300) * 300 + i * 90; s < b; s += 300) d += along(s, s + 110 + i * 14, 24, () => y) + along(s + 160, s + 188, 14, () => y); set2(e, d); });
-    props.forEach(o => { const on = near(o.s); o.g.style.display = on ? "" : "none"; if (on) o.g.setAttribute("transform", stand(o.s)); });
+    props.forEach(o => { const on = near(o.s) && o.s < tour.home - 380; o.g.style.display = on ? "" : "none"; if (on) o.g.setAttribute("transform", stand(o.s)); });
     const L = 1500; folks.forEach(f => { f.x = p + ((((f.x0 + f.v * t - p) % L) + L * 1.5) % L) - L / 2; f.g.style.display = near(f.x) ? "" : "none"; }); walk(t, folks.filter(f => f.g.style.display === ""), f => stand(f.x));
 }
 const set2 = (e, d) => e.setAttribute("d", d);
 
 /* ----- The rides, in the order of the day. Each is built on its own small base, like a toy the hand can carry. ----- */
-const ride = key => rides.find(R => R.key === key);
 const spot = R => stand(R.x + 200) + `translate(${R.x} ${r2(R.y)})`;
 const rideBase = g => {
     el("path", { class: "fy ol", d: "M-8 -7H408Q413 -7 413 -2V3Q413 8 408 8H-8Q-13 8 -13 3V-2Q-13 -7 -8 -7Z" }, g);
@@ -2940,12 +2941,16 @@ function bringRide(tl, from, look = from + .3) {
       .set(hand, { on: false }, T(3.55));
 }
 const standAt = () => rides[nth].x + (size().tall ? 50 : -50);
-const afterRide = () => showCard(rides[nth].key);
-const goOn = () => nth < rides.length - 1 ? nextRide : backToPark;
+const afterRide = () => {
+    showCard(rides[nth].key);
+    if (nth === tour.last) card.querySelector("button").textContent = "Walk back to the start";
+};
+const goOn = () => nth < tour.last ? nextRide : backToPark;
 
 const landX = () => rides[nth].x - 110;
 function dropMe(skip) {
     hideCard();
+    tour.plan(skip);
     nth = skip ? ride("tanjora").i : 0;
     const { tall } = size(), walk = tall ? 3.4 : 2.6;
     road.style.display = ""; [road, folk, newRide].forEach(e => e.setAttribute("opacity", 1));
@@ -3006,35 +3011,40 @@ function jumpIn(tl, from) {
       .to(me, { flail: 0, dir: 0, mouth: 0, duration: .3 }, T(1.3))
       .to(me, { wave: 1, duration: .3 }, T(1.9));
 }
-// Out of the water, back on the path, and on round the planet until the park comes up again.
+// On round the planet until the park comes up again. From the pool I first hop out of the water, back on the path.
 function backToPark() {
     hideCard();
-    const R = rides[nth], from = R.x + SWIM.x, p = shot("park");
+    const R = rides[nth], { home } = tour, p = shot("park"), swam = me.swim === 1, T = n => n + (swam ? 1.1 : 0);
     scene(tl => {
         tl.to(me, { wave: 0, duration: .2 }, 0)
-          .add(() => { me.swim = 2; me.x = from; me.y = GROUND + SWIM.y; me.rot = 0; R.wet = now; planet.park = HOME; }, .1)
-          .to(me, { flail: 1, dir: .6, duration: .15 }, .15)
-          .to(me, { big: 1, duration: .8 }, .2)
-          .to(me, { x: from + 46, duration: .8, ease: "none" }, .2)
-          .to(me, { y: GROUND - 62, duration: .4, ease: "power2.out" }, .2)
-          .add(() => { me.swim = 0; svg.insertBefore(folk, dustLayer); svg.insertBefore(R.front, folk); }, .6)       // over the wall: from here I am in front of the pool
-          .to(me, { y: ROAD_Y, duration: .4, ease: "power2.in" }, .6)
-          .add(() => dust(me.x, ROAD_Y, 16), 1)
-          .to(me, { flail: 0, duration: .15 }, 1)
-          .to(me, { keyframes: [{ sq: .7, duration: .1 }, { sq: 1, duration: .3 }] }, 1)
-          .to(me, { dir: 1, duration: .25 }, 1.2)
-          .to(me, { walk: 1.5, stride: 11, rot: 7, duration: .3 }, 1.3)
-          .to(me, { x: HOME + 330, duration: 5.6, ease: "sine.inOut" }, 1.3)
-          .to(cam, { cx: p.cx + HOME, cy: p.cy, lh: p.lh, off: 0, duration: 5.4, ease: "sine.inOut" }, 1.3)
-          .to(planet, { K: 0, duration: 3, ease: "sine.inOut" }, 1.5)
-          .to(me, { y: 565, floor: 565, duration: 1 }, 5)
-          .to(me, { walk: 1, rot: 0, stride: 5, duration: .5 }, 6.3)
-          .to([road, folk, newRide], { attr: { opacity: 0 }, duration: .7 }, 6.2);
+          .add(() => { planet.park = home; }, .1);
+        if (swam) hopOut(tl, R);
+        tl.to(me, { dir: 1, duration: .25 }, T(.1))
+          .to(me, { walk: 1.5, stride: 11, rot: 7, duration: .3 }, T(.2))
+          .to(me, { x: home + 330, duration: 5.6, ease: "sine.inOut" }, T(.2))
+          .to(cam, { cx: p.cx + home, cy: p.cy, lh: p.lh, off: 0, duration: 5.4, ease: "sine.inOut" }, T(.2))
+          .to(planet, { K: 0, duration: 3, ease: "sine.inOut" }, T(.4))
+          .to(me, { y: 565, floor: 565, duration: 1 }, T(3.9))
+          .to(me, { walk: 1, rot: 0, stride: 5, duration: .5 }, T(5.2))
+          .to([road, folk, newRide], { attr: { opacity: 0 }, duration: .7 }, T(5.1));
     }, () => {
         // The same picture, but at the start again.
-        cam.cx -= HOME; me.x -= HOME; me.px = me.x; planet.park = 0; planet.K = 0; me.floor = ROAD_Y; me.roam = true; road.style.display = "none";
+        cam.cx -= home; me.x -= home; me.px = me.x; planet.park = 0; planet.K = 0; me.floor = ROAD_Y; me.roam = true; road.style.display = "none";
         rides.forEach(R => { R.g.style.display = "none"; if (R.front) R.front.style.display = "none"; }); showHint();
     }, pickMeUp);
+}
+function hopOut(tl, R) {
+    const from = R.x + SWIM.x;
+    tl.add(() => { me.swim = 2; me.x = from; me.y = GROUND + SWIM.y; me.rot = 0; R.wet = now; }, .1)
+      .to(me, { flail: 1, dir: .6, duration: .15 }, .15)
+      .to(me, { big: 1, duration: .8 }, .2)
+      .to(me, { x: from + 46, duration: .8, ease: "none" }, .2)
+      .to(me, { y: GROUND - 62, duration: .4, ease: "power2.out" }, .2)
+      .add(() => { me.swim = 0; svg.insertBefore(folk, dustLayer); svg.insertBefore(R.front, folk); }, .6)       // over the wall: from here I am in front of the pool
+      .to(me, { y: ROAD_Y, duration: .4, ease: "power2.in" }, .6)
+      .add(() => dust(me.x, ROAD_Y, 16), 1)
+      .to(me, { flail: 0, duration: .15 }, 1)
+      .to(me, { keyframes: [{ sq: .7, duration: .1 }, { sq: 1, duration: .3 }] }, 1);
 }
 
 /* ----- Clicking anything moves the story on ----- */
@@ -3080,9 +3090,9 @@ function story(t) {
     });
     const onRoad = road.style.display !== "none"; folk.style.display = onRoad ? "" : "none"; if (onRoad) turnPlanet(t, w);
     meLayer.setAttribute("transform", me.held || me.x < 900 ? "" : stand(me.x));
-    const gone = Math.max(0, cam.cx - 446.5); skyWorld.setAttribute("transform", `translate(${r2(gone - 330 * Math.min(1, gone / 1100, Math.max(0, 1 - gone / HOME) * HOME / 900))} 0)`);
+    const gone = Math.max(0, cam.cx - 446.5); skyWorld.setAttribute("transform", `translate(${r2(gone - 330 * Math.min(1, gone / 1100, Math.max(0, 1 - gone / tour.home) * tour.home / 900))} 0)`);
     if (document.body.classList.contains("night")) fireworks(t);
-    // Rest whatever the camera can't see. On the way home the park waits at HOME.
+    // Rest whatever the camera can't see. On the way home the park waits at tour.home.
     const parkSeen = Math.abs(cam.cx - 446.5 - planet.park) < w / 2 + 490 && cam.cy + h / 2 > 0;
     parkWorld.style.display = Math.abs(cam.cx - 446.5 - planet.park) < w / 2 + 490 ? "" : "none";
     parkWorld.setAttribute("transform", planet.park ? `${stand(446.5 + planet.park)}translate(${planet.park} 0)` : "");
