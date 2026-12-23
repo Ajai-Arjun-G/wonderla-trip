@@ -1646,13 +1646,13 @@ M.head = el("g", {}, meG);
 M.hairBack = el("circle", { class: "fd ol", "stroke-width": .75, r: 4.5 }, M.head);
 M.ears = [-1, 1].map(() => el("circle", { class: "fw ol", "stroke-width": .6, r: .95 }, M.head));
 el("circle", { class: "fw ol", "stroke-width": .75, r: 4.05 }, M.head);
-M.temples = el("path", { stroke: "#17161F", fill: "none", "stroke-width": .36 }, M.head);
+M.temples = el("path", { class: "ol", fill: "none", "stroke-width": .62 }, M.head);
 M.face = el("g", {}, M.head);
 M.eyes = [-1, 1].map(s => el("ellipse", { class: "ink", cx: 1.65 * s, cy: .1, rx: .48, ry: .62 }, M.face));
 el("path", { class: "sink", fill: "none", "stroke-width": .42, d: "M2.5 -1.8Q1.75 -2.3 1.1 -1.9" }, M.face);
 [-1, 1].forEach(s => el("circle", { class: "fp", cx: 2.5 * s, cy: 2, r: .6 }, M.face));
-// Glasses: big rounded-rectangle frames in thin black plastic; the side arms (M.temples) run back to the ears as the head turns.
-el("path", { stroke: "#17161F", fill: "none", "stroke-width": .38, "stroke-linejoin": "round", d: [-1, 1].map(s => `M${.42 * s} -.75Q${.42 * s} -1.3 ${.97 * s} -1.3H${2.9 * s}Q${3.5 * s} -1.3 ${3.45 * s} -.7L${3.3 * s} .75Q${3.22 * s} 1.32 ${2.65 * s} 1.32H${1.2 * s}Q${.62 * s} 1.32 ${.55 * s} .75Z`).join("") + "M-.42 -.5Q0 -.8 .42 -.5" }, M.face);
+// Glasses: big rounded-rectangle frames drawn with the same outline as everything else; the side arms (M.temples) run back to the ears as the head turns.
+el("path", { class: "ol", fill: "none", "stroke-width": .62, "stroke-linejoin": "round", d: [-1, 1].map(s => `M${.42 * s} -.75Q${.42 * s} -1.3 ${.97 * s} -1.3H${2.9 * s}Q${3.5 * s} -1.3 ${3.45 * s} -.7L${3.3 * s} .75Q${3.22 * s} 1.32 ${2.65 * s} 1.32H${1.2 * s}Q${.62 * s} 1.32 ${.55 * s} .75Z`).join("") + "M-.42 -.5Q0 -.8 .42 -.5" }, M.face);
 M.mouth = el("path", { class: "ink sink", "stroke-width": .42 }, M.face);
 M.fringe = el("path", { class: "fd ol", "stroke-width": .5 }, M.head);
 
