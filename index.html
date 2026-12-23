@@ -1555,7 +1555,7 @@ const CARDS = {
     me: `<h2>That is me!</h2>
         <p>I went to Wonderla in Chennai as part of an office trip, and I had a blast.</p>
         <p>There were about 20 rides and I wanted to go on all of them. No rest. I didn't even have lunch, just a packet of chips at the end of the day.</p>
-        <button type="button">Start my day</button> <button type="button" class="alt" data-skip>Skip to my top four</button>`,
+        <button type="button">Start my day</button> <button type="button" class="alt" data-skip>Skip to my top rides</button>`,
     towers: card3("First, the ones that make you wait", "Drop Zone, G Fall & Spin Mill", ["The best part is hanging at the top while they are still seating people at the bottom. Fun, but not as good as the others. Spin Mill only spins you once at the top and once at the bottom."], "Keep walking"),
     sights: card3("Around the park", "Sky Wheel, Sky Rail & Insanity", ["Sky Wheel sits on the clock tower, and you can see it from anywhere. Sky Rail is very slow. I regretted that one.", "Insanity was closed for works. I do wish I could have gone on it."], "Next ride"),
     techno: card3("One I loved", "Techno Jump", ["You sit at the end of an arm, like an octopus, and go round fast while it keeps going up and down. It's like a very fast car ride in the mountains."], "Now my top four"),
@@ -1571,6 +1571,8 @@ const CARDS = {
     fusion: card3("Better with a colleague", "Fusion Slide & Screw", ["I did Fusion Slide with a colleague and it was very fun. Then the corkscrew one, which they call Screw."], "Into the pool"),
     pool: card3("And to finish", "Wave Pool", ["You get a big wave and it crashes on you. You can float around even if you can't swim. Who doesn't like a swimming pool?", "If you go, pick a weekday or a day that isn't a school holiday. Then you don't need a higher-tier pass. We had one, and that day it was definitely worth it."], "Walk back to the start"),
 };
+// Where the short tour goes somewhere else next, its button says so.
+const SHORT_GO = { maverick: "Now two water rides", droploop: "One more slide", tornado: "Walk back to the start" };
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mix = (a, b, k) => a + (b - a) * k;
 
@@ -1599,9 +1601,9 @@ puff(parkWorld, 392, -104, .5); puff(parkWorld, 530, -98, .3);
 /* ----- Camera ----- */
 const cam = { cx: 446.5, cy: 294, lh: Math.log(588), off: 0 };       // off: from the middle of the view to the top of the planet
 const ROAD_Y = 562, HOLD = { x: 446, y: -150 };
-let shotName = "park", nth = 0;      // nth: which of the rides we are looking at
+let shotName = "park", nth = 0;      // nth: which stop of the tour we are at
 const size = () => { const W = svg.clientWidth || innerWidth, H = svg.clientHeight || innerHeight; return { asp: W / H, tall: W / H < 0.9, H }; };
-const tallX = tall => rides[nth].x + (tall ? 200 : 112);
+const tallX = tall => tour.stops[nth].x + (tall ? 200 : 112);
 // Leaves about 78 pixels under the park for the button, so it never covers the visitors.
 const parkWide = (asp, H) => { const h = Math.max(588 / (1 - 78 / H), 893 / asp); return { cx: 446.5, cy: 588 - h / 2 + Math.max(78 / H * h, (h - 588) / 2), lh: Math.log(h), off: 0 }; };
 function shot(name) {
@@ -1793,8 +1795,15 @@ function drawHand(t) {
 const RIDE_GAP = 720, GROUND = 535, LEVEL = 531.7, K0 = 1 / 850, planet = { K: 0, park: 0 };
 const rides = ["towers", "sights", "techno", "tanjora", "freestyler", "kite", "maverick", "wondersplash", "droploop", "vertical", "korneto", "tornado", "fusion", "pool"].map((key, i) => ({ key, i, x: 1610 + i * RIDE_GAP, y: GROUND, start: null, g: el("g", { style: "display:none" }, newRide) }));
 const ride = key => rides.find(R => R.key === key);
-// The full tour ends in the pool, the short one ("Skip to my top four") with my favorite. After the last ride the park comes round again, at home.
-const tour = { last: 0, home: 0, plan(short) { this.last = short ? ride("maverick").i : rides.length - 1; this.home = rides[this.last].x + 1000; } }; tour.plan(false);
+// The full tour goes past every ride. The short one ("Skip to my top rides") starts at my number four and has two water rides after my favorite.
+// Stops are evenly spaced along the walk, and after the last one the park comes round again, at home.
+const SHORT = ["tanjora", "freestyler", "kite", "maverick", "droploop", "tornado"];
+const tour = { short: false, stops: rides, home: 0, plan(short) {
+    this.short = short; this.stops = short ? SHORT.map(ride) : rides;
+    this.stops.forEach((R, i) => { R.x = 1610 + (this.stops[0].i + i) * RIDE_GAP; });
+    this.home = this.stops[this.stops.length - 1].x + 1000;
+} };
+tour.plan(false);
 const pole = () => cam.cx + cam.off;
 function put(s, y) {
     const { K } = planet; if (K < 1e-6) return [s, y];
@@ -2926,7 +2935,7 @@ function pickMeUp() {
 }
 // The hand sets the next ride down beside the road.
 function bringRide(tl, from, look = from + .3) {
-    const R = rides[nth], S = 1.35, [gx, gy] = R.grip, down = GROUND + gy, T = n => from + n;
+    const R = tour.stops[nth], S = 1.35, [gx, gy] = R.grip, down = GROUND + gy, T = n => from + n;
     tl.add(() => { R.g.style.display = ""; if (R.front) R.front.style.display = ""; R.wet = null; R.start = null; hand.on = true; hand.open = 0; hand.s = S; hand.tilt = 5; hand.x = R.x + gx; hand.y = viewTop() - 40 + gy; hand.carry = R; hand.at = R.x + 200; }, T(0))
       .to(me, { dir: .35, mouth: 1, duration: .3 }, look)
       .to(hand, { keyframes: [{ y: down - 34, duration: 1.5, ease: "power2.out" }, { y: down, duration: .22, ease: "power2.in" }], tilt: 0 }, T(.1))
@@ -2940,18 +2949,19 @@ function bringRide(tl, from, look = from + .3) {
       .to(me, { wave: 1, duration: .3 }, T(3))
       .set(hand, { on: false }, T(3.55));
 }
-const standAt = () => rides[nth].x + (size().tall ? 50 : -50);
+const standAt = () => tour.stops[nth].x + (size().tall ? 50 : -50);
+const isLast = () => nth === tour.stops.length - 1;
 const afterRide = () => {
-    showCard(rides[nth].key);
-    if (nth === tour.last) card.querySelector("button").textContent = "Walk back to the start";
+    const { key } = tour.stops[nth]; showCard(key);
+    if (tour.short && SHORT_GO[key]) card.querySelector("button").textContent = SHORT_GO[key];
 };
-const goOn = () => nth < tour.last ? nextRide : backToPark;
+const goOn = () => isLast() ? backToPark : nextRide;
 
-const landX = () => rides[nth].x - 110;
+const landX = () => tour.stops[nth].x - 110;
 function dropMe(skip) {
     hideCard();
     tour.plan(skip);
-    nth = skip ? ride("tanjora").i : 0;
+    nth = 0;
     const { tall } = size(), walk = tall ? 3.4 : 2.6;
     road.style.display = ""; [road, folk, newRide].forEach(e => e.setAttribute("opacity", 1));
     scene(tl => {
@@ -2993,12 +3003,12 @@ function nextRide() {
           .to(me, { walk: 0, rot: 0, duration: .3 }, 3.35)
           .set(me, { stride: 5 }, 3.7);
         bringRide(tl, 1.95, 3.4);           // it comes down while I am still on my way
-        if (rides[nth].key === "pool") jumpIn(tl, 5.2);
+        if (tour.stops[nth].key === "pool") jumpIn(tl, 5.2);
     }, afterRide, goOn());
 }
 // The pool is the one ride I get into: a run, a jump, a splash, and then I just float.
 function jumpIn(tl, from) {
-    const R = rides[nth], T = n => from + n;
+    const R = tour.stops[nth], T = n => from + n;
     tl.set(me, { wave: 0, dir: 1 }, T(0))
       .to(me, { sq: .75, mouth: 1, duration: .22 }, T(.1))
       .to(me, { sq: 1, flail: .6, duration: .12 }, T(.32))
@@ -3014,7 +3024,7 @@ function jumpIn(tl, from) {
 // On round the planet until the park comes up again. From the pool I first hop out of the water, back on the path.
 function backToPark() {
     hideCard();
-    const R = rides[nth], { home } = tour, p = shot("park"), swam = me.swim === 1, T = n => n + (swam ? 1.1 : 0);
+    const R = tour.stops[nth], { home } = tour, p = shot("park"), swam = me.swim === 1, T = n => n + (swam ? 1.1 : 0);
     scene(tl => {
         tl.to(me, { wave: 0, duration: .2 }, 0)
           .add(() => { planet.park = home; }, .1);
