@@ -62,6 +62,11 @@
         .night #card h2 { color: #F2B93B; }
         #card p { margin: 0; font-weight: 700; font-size: clamp(17px, 1.7vw, 23px); line-height: 1.42; }
         #lights { z-index: 3; }
+        /* Artwork credit: on the title and whenever the whole park is in view. */
+        #credit { display: none; position: fixed; top: max(12px, env(safe-area-inset-top)); left: 16px; max-width: calc(100% - 172px); z-index: 3; min-height: 48px; align-items: center; font: 700 15px/1.2 Nunito, system-ui, sans-serif; color: #3F3CB0; text-underline-offset: 3px; }
+        #title:not([hidden]) ~ #credit, #hint:not([hidden]) ~ #credit { display: flex; }
+        .night #credit { color: #E9E8FF; }
+        #credit:focus-visible { outline: 3px solid #F1D535; outline-offset: 3px; }
         #card.me { left: 50%; right: 5%; top: 50%; translate: 0 -50%; max-width: 560px; }
         #card.ride { left: 4%; top: 8%; width: min(30%, 400px); }
         #card.ride h2 { font-size: clamp(28px, 3.7vw, 54px); }
@@ -93,6 +98,8 @@
     <button id="lights" type="button">Light it up</button>
     <h1 id="title"><span>My day at</span> <span class="big">Wonderla</span> <small>An office trip in Chennai</small></h1>
     <button id="hint" type="button" hidden>Tap anywhere to meet me</button>
+    <!-- The original park drawing is Storyset's "Amusement park" (Bro style), recoloured and extended. Their free licence requires this credit. -->
+    <a id="credit" href="https://storyset.com/illustration/amusement-park/bro" target="_blank" rel="noopener">Park artwork by Storyset</a>
     <section id="card" aria-live="polite" hidden></section>
     <svg class="park" role="img" aria-label="An animated amusement park with a ferris wheel, roller coaster, swing ride, carousel and teacups" width="893" height="533" viewBox="0 0 893 533" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path class="backdrop" d="M861.886 179.515C839.669 135.573 801.999 99.5942 763.99 69.3393C745.125 54.2724 725 40.8547 703.839 29.2343C598.223 -28.6337 463.689 11.2826 430.797 47.1733C397.905 83.0641 376.983 138.907 311.212 151.864C245.441 164.822 157.779 137.913 98.9487 195.743C40.1181 253.573 79.4727 332.387 81.082 362.629C82.6914 392.872 39.2128 407.112 13.2992 455.96C-12.6144 504.809 7.32687 532.698 7.32687 532.698H835.381C835.381 532.698 873.202 473.912 884.204 357.258C889.044 305.793 889.321 250.906 871.266 201.266C868.579 193.833 865.447 186.57 861.886 179.515Z" fill="#F1D535"/>
@@ -3029,7 +3036,7 @@ function backToPark() {
 /* ----- Clicking anything moves the story on ----- */
 let intro;
 document.addEventListener("click", e => {
-    if (e.target.closest("#lights")) return;
+    if (e.target.closest("#lights, #credit")) return;
     if (intro && intro.isActive()) { intro.timeScale(4); return; }
     if (!busy && next) { const go = next; next = null; go(!!e.target.closest("[data-skip]")); }
 });
