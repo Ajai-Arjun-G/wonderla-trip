@@ -1646,10 +1646,13 @@ M.head = el("g", {}, meG);
 M.hairBack = el("circle", { class: "fd ol", "stroke-width": .75, r: 4.5 }, M.head);
 M.ears = [-1, 1].map(() => el("circle", { class: "fw ol", "stroke-width": .6, r: .95 }, M.head));
 el("circle", { class: "fw ol", "stroke-width": .75, r: 4.05 }, M.head);
+M.temples = el("path", { class: "sink", fill: "none", "stroke-width": .5 }, M.head);
 M.face = el("g", {}, M.head);
 M.eyes = [-1, 1].map(s => el("ellipse", { class: "ink", cx: 1.45 * s, cy: .1, rx: .48, ry: .62 }, M.face));
 el("path", { class: "sink", fill: "none", "stroke-width": .42, d: "M-2.2 -1.35Q-1.5 -1.85 -.9 -1.45M2.2 -1.35Q1.5 -1.85 .9 -1.45" }, M.face);
 [-1, 1].forEach(s => el("circle", { class: "fp", cx: 2.35 * s, cy: 1.35, r: .62 }, M.face));
+// Glasses: two round lenses and a bridge; the side arms (M.temples) run back to the ears as the head turns.
+el("path", { class: "sink", fill: "none", "stroke-width": .5, d: [-1.6, 1.6].map(x => `M${x - 1.3} .1a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0`).join("") + "M-.36 -.1Q0 -.45 .36 -.1" }, M.face);
 M.mouth = el("path", { class: "ink sink", "stroke-width": .42 }, M.face);
 M.fringe = el("path", { class: "fd ol", "stroke-width": .5 }, M.head);
 
@@ -1699,6 +1702,7 @@ function drawMe(t, dt) {
     M.ears.forEach((e, i) => { const s = i ? 1 : -1; e.setAttribute("cx", r2(s * 4 * front - D * .9 * (1 - front))); e.setAttribute("cy", .4); e.setAttribute("opacity", front > .3 ? 1 : 0); });
     M.face.setAttribute("transform", `translate(${r2(D * 1.7)} 0) scale(${r2(1 - .3 * Math.abs(D))} 1)`);
     const blink = (t % 3.7) < .12 ? .12 : 1;
+    M.temples.setAttribute("d", [-1, 1].map(s => `M${r2(D * 1.7 + 2.8 * s * (1 - .3 * Math.abs(D)))} -.1L${r2(Math.max(-4, Math.min(4, 4 * s - D * 1.2)))} -.3`).join(""));
     M.eyes.forEach(e => e.setAttribute("ry", r2(.62 * blink * (1 + .3 * me.mouth))));
     const m = me.mouth;
     M.mouth.setAttribute("d", `M${r2(mix(-1.2, -.7, m))} ${r2(mix(1.5, 1.9, m))}Q0 ${r2(mix(1.6, .9, m))} ${r2(mix(1.2, .7, m))} ${r2(mix(1.5, 1.9, m))}Q${r2(mix(.6, 1, m))} ${r2(mix(3, 3.4, m))} 0 ${r2(mix(3, 3.4, m))}Q${r2(mix(-.6, -1, m))} ${r2(mix(3, 3.4, m))} ${r2(mix(-1.2, -.7, m))} ${r2(mix(1.5, 1.9, m))}Z`);
